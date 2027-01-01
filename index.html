@@ -6326,5 +6326,69 @@ window.teacherUploadPdf=function(){
 };
 })();
 </script>
+<script>
+(function(){
+function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+window.folioLoadPdfs=async function(){
+ try{
+  var snap=await firebase.firestore().collection('content').where('type','==','pdf').get();
+  var uid=firebase.auth().currentUser?firebase.auth().currentUser.uid:'';
+  for(var i=PDFS.length-1;i>=0;i--){if(PDFS[i].firestorePdf)PDFS.splice(i,1);}
+  snap.forEach(function(doc){
+   var d=doc.data();
+   PDFS.unshift({id:doc.id,title:d.title||'बिना नाम की PDF',subject:d.subject||'अन्य',teacher:d.teacher||'Teacher',pages:d.pages||0,price:+d.price||0,progress:0,url:d.url||'',storagePath:d.storagePath||'',ownerUid:d.ownerUid||'',className:d.className||'',mine:!!uid&&d.ownerUid===uid,firestorePdf:true});
+  });
+  if(window.renderLibrary)renderLibrary();
+  if(Folio.role==='student'&&window.renderStudentPanel)renderStudentPanel();
+  if(Folio.role==='teacher')folioRenderTeacherPdfs();
+ }catch(e){console.error(e);showToast('PDF की सूची नहीं आई: '+(e.code||e.message));}
+};
+window.pdfCard=function(p){
+ return '<button class="list-card" onclick="openPdf(\''+String(p.id)+'\')">'
+  +'<div class="thumb">📕</div>'
+  +'<div style="flex:1;min-width:0"><b>'+esc(p.title)+'</b>'
+  +'<p class="muted" style="font-size:13px;margin-top:4px">'+esc(p.subject)+' • '+esc(p.teacher)+' • '+(p.pages||0)+' pages</p>'
+  +(p.progress?'<div class="progress"><i style="width:'+p.progress+'%"></i></div><small class="muted">'+p.progress+'% पढ़ा</small>':'')
+  +'</div><b style="color:'+(p.price?'var(--orange)':'var(--success)')+'">'+(p.price?'₹'+p.price:'FREE')+'</b></button>';
+};
+window.openPdf=function(id){
+ var p=PDFS.find(function(x){return String(x.id)===String(id);});
+ if(!p)return;
+ currentPdf=p;
+ document.getElementById('pdfTitle').textContent=p.title;
+ document.getElementById('pdfMeta').textContent=p.subject+' • '+p.teacher+' • '+(p.pages||0)+' pages • '+(p.price?'₹'+p.price:'FREE');
+ document.getElementById('pdfDesc').textContent='इस PDF में chapter के पूरे notes, important questions और exam के लिए जरूरी points दिए गए हैं।';
+ openStudentScreen('pdfDetailsScreen');
+};
+var puranaReader=window.openReader;
+window.openReader=function(){
+ if(typeof currentPdf!=='undefined'&&currentPdf&&currentPdf.price>0&&!currentPdf.mine&&!(window.isOwned&&isOwned(currentPdf.id))){
+  return showToast('ये PDF ₹'+currentPdf.price+' की है, पहले खरीदो');
+ }
+ return puranaReader();
+};
+var puranaPage=window.renderPage;
+window.renderPage=function(){
+ if(typeof currentPdf!=='undefined'&&currentPdf&&currentPdf.url){
+  document.getElementById('readerTitle').textContent=currentPdf.title;
+  document.getElementById('pdfPage').innerHTML='<iframe src="'+esc(currentPdf.url)+'" style="width:100%;height:72vh;border:0;border-radius:12px"></iframe>';
+  var t=document.getElementById('pageTotal');if(t)t.textContent='';
+  return;
+ }
+ return puranaPage();
+};
+window.folioRenderTeacherPdfs=function(){
+ var uid=firebase.auth().currentUser?firebase.auth().currentUser.uid:'';
+ var mine=PDFS.filter(function(p){return p.firestorePdf&&uid&&p.ownerUid===uid;});
+ var box=document.getElementById('teacherContent');
+ if(box)box.innerHTML=mine.length?mine.map(pdfCard).join(''):'<div class="card center muted">अभी आपकी कोई PDF नहीं मिली।</div>';
+ var n=document.getElementById('tPdfs');if(n)n.textContent=mine.length;
+};
+var puranaRoute=window.routeByRole;
+window.routeByRole=function(){puranaRoute();setTimeout(folioLoadPdfs,1200);};
+var puranaTeacher=window.openTeacherScreen;
+window.openTeacherScreen=function(id){puranaTeacher(id);if(id==='teacherDashboard')setTimeout(folioLoadPdfs,500);};
+})();
+</script>
 </body>
 </html>
