@@ -6208,5 +6208,13 @@ async function loadPending(){
 setInterval(loadPending,4000);
 })();
   </script>
+  <script>
+window.finishLogin=function(identity){
+ Folio.role=selectedRole||'student';
+ Folio.user={name:document.getElementById('regName').value.trim()||identity,identity:identity,role:Folio.role,instituteCode:''};
+ localStorage.setItem('folio_user',JSON.stringify(Folio.user));
+ routeByRole();
+};
+  </script>
 </body>
 </html>
