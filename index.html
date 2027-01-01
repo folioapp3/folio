@@ -6117,5 +6117,64 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+
+<!-- FOLIO REAL LOGIN + STORAGE -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+firebase.initializeApp({apiKey:"AIzaSyDpqJEelAJJAVq4es7ULGUYBqj24_Ut96I",authDomain:"folio-1d730.firebaseapp.com",projectId:"folio-1d730",storageBucket:"folio-1d730.firebasestorage.app",messagingSenderId:"612986847836",appId:"1:612986847836:web:1a36480c809e4d1d0c9c99"});
+var db=firebase.firestore();
+var SB="https://yskcafctqmzutmmcdbzl.supabase.co",SBK="sb_publishable_kNEEOPBA-9TweN9Lxv9ApQ_cmtoeFoi";
+function hideGoogleOnly(){['tabMobile','tabEmail','mobileField','emailFields','authMainBtn'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none'});document.querySelectorAll('.tabs,.divider').forEach(function(e){e.style.display='none'});}
+hideGoogleOnly();setInterval(hideGoogleOnly,1000);
+window.googleLogin=async function(){
+ try{
+  showToast('Google खुल रहा है...');
+  var r=await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  var u=r.user, role='student', status='approved';
+  if(u.email==='folioapp3@gmail.com'){role='admin';}
+  else{
+   var ref=db.collection('users').doc(u.uid), snap=await ref.get();
+   if(snap.exists){role=snap.data().role||'student';status=snap.data().status||'approved';}
+   else{
+    role=(typeof authMode!=='undefined'&&authMode==='register'&&['student','teacher','institute'].includes(selectedRole))?selectedRole:'student';
+    status=(role==='student')?'approved':'pending';
+    await ref.set({name:u.displayName||'',email:u.email||'',photo:u.photoURL||'',role:role,status:status,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+   }
+  }
+  if(status!=='approved'){showToast('तुम्हारा '+role+' account approval के लिए भेजा गया है। Admin approve करेगा तब खुलेगा।');await firebase.auth().signOut();return;}
+  selectedRole=role; authMode='register';
+  var rn=document.getElementById('regName'); if(rn&&!rn.value)rn.value=u.displayName||'';
+  finishLogin(u.email||u.displayName||'Google User');
+  Folio.user.uid=u.uid;Folio.user.email=u.email;Folio.user.photo=u.photoURL||'';
+  localStorage.setItem('folio_user',JSON.stringify(Folio.user));
+ }catch(e){console.error(e);showToast('Google login नहीं हुआ: '+(e.code||e.message));}
+};
+var oldLogout=window.logout;
+window.logout=function(){firebase.auth().signOut().catch(function(){});oldLogout();};
+window.teacherUploadPdf=async function(){
+ var title=document.getElementById('upPdfTitle').value.trim();
+ var file=document.getElementById('upPdfFile').files[0];
+ if(!title)return showToast('PDF का नाम लिखो');
+ if(!file)return showToast('पहले PDF file चुनो');
+ if(file.size>50*1024*1024)return showToast('PDF 50 MB से बड़ी है');
+ try{
+  showToast('PDF upload हो रहा है, रुको...');
+  var path=Date.now()+'-'+file.name.replace(/[^\w.\-]/g,'_');
+  var res=await fetch(SB+'/storage/v1/object/folio-files/'+encodeURIComponent(path),{method:'POST',headers:{'apikey':SBK,'Authorization':'Bearer '+SBK,'Content-Type':file.type||'application/pdf','x-upsert':'true'},body:file});
+  if(!res.ok)throw new Error(await res.text());
+  var url=SB+'/storage/v1/object/public/folio-files/'+encodeURIComponent(path);
+  var item={title:title,subject:document.getElementById('upPdfSubject').value,className:(document.getElementById('upPdfClass')||{}).value||'',price:+document.getElementById('upPdfPrice').value||0,teacher:teacherDisplayName(),url:url,type:'pdf',ownerUid:(Folio.user&&Folio.user.uid)||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  await db.collection('content').add(item);
+  PDFS.unshift({id:Date.now(),title:title,subject:item.subject,teacher:item.teacher,pages:20,price:item.price,progress:0,url:url});
+  document.getElementById('upPdfTitle').value='';document.getElementById('upPdfFile').value='';
+  renderLibrary();openTeacherScreen('teacherDashboard');
+  showToast('PDF Publish हो गया 🎉 Students को दिखेगा');
+ }catch(e){console.error(e);showToast('Upload नहीं हुआ, फिर कोशिश करो');}
+};
+})();
+</script>
 </body>
 </html>
