@@ -1,7 +1,7 @@
 {
-  "name": "Folio — Learn Without Limits",
+  "name": "Folio – Learn Without Limits",
   "short_name": "Folio",
-  "description": "PDF, वीडियो लेक्चर, टेस्ट और कोर्स — सब एक ही जगह",
+  "description": "PDF, वीडियो लेक्चर, टेस्ट और कोर्स – सब एक ही जगह",
   "lang": "hi",
   "dir": "ltr",
   "start_url": "./index.html",
@@ -11,8 +11,8 @@
   "background_color": "#0b1f4a",
   "theme_color": "#0b1f4a",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "folio-logo.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "folio-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "folio-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
