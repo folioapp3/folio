@@ -6148,8 +6148,10 @@ window.googleLogin=async function(){
   selectedRole=role; authMode='register';
   var rn=document.getElementById('regName'); if(rn&&!rn.value)rn.value=u.displayName||'';
   finishLogin(u.email||u.displayName||'Google User');
+  Folio.role=role;Folio.user.role=role;
   Folio.user.uid=u.uid;Folio.user.email=u.email;Folio.user.photo=u.photoURL||'';
   localStorage.setItem('folio_user',JSON.stringify(Folio.user));
+  routeByRole();
  }catch(e){console.error(e);showToast('Google login नहीं हुआ: '+(e.code||e.message));}
 };
 var oldLogout=window.logout;
