@@ -6501,5 +6501,23 @@ var puranaRoute=window.routeByRole;
 window.routeByRole=function(){puranaRoute();setTimeout(folioLoadVideos,1500);};
 })();
 </script>
+<script>
+(function(){
+ setInterval(function(){
+  var wrap=document.getElementById('playerWrap');
+  if(!wrap)return;
+  var yt=document.getElementById('folioYoutubePlayer');
+  wrap.querySelectorAll('div').forEach(function(d){
+   if(d.style&&d.style.zIndex==='3'){
+    d.style.pointerEvents=yt?'none':'auto';
+   }
+  });
+  if(yt){
+   var tools=document.querySelector('.video-tools');
+   if(tools){tools.style.opacity='1';tools.style.pointerEvents='auto';}
+  }
+ },500);
+})();
+</script>
 </body>
 </html>
