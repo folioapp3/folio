@@ -6519,5 +6519,29 @@ window.routeByRole=function(){puranaRoute();setTimeout(folioLoadVideos,1500);};
  },500);
 })();
 </script>
+<script>
+(function(){
+ setInterval(function(){
+  var box=document.getElementById('playerBox');
+  var wrap=document.getElementById('playerWrap');
+  if(!box||!wrap)return;
+  var frame=box.querySelector('iframe');
+  if(!frame)return;
+  wrap.querySelectorAll('div').forEach(function(d){
+   if(d.style&&d.style.zIndex==='3')d.style.pointerEvents='none';
+  });
+  var tools=document.querySelector('.video-tools');
+  if(tools){tools.style.opacity='1';tools.style.pointerEvents='auto';}
+  if(!frame.dataset.chalu){
+   frame.dataset.chalu='1';
+   frame.setAttribute('allow','accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+   var src=frame.src;
+   if(src.indexOf('autoplay=')<0){
+    frame.src=src+(src.indexOf('?')>=0?'&':'?')+'autoplay=1&playsinline=1&rel=0';
+   }
+  }
+ },500);
+})();
+</script>
 </body>
 </html>
