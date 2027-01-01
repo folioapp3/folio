@@ -6178,5 +6178,35 @@ window.teacherUploadPdf=async function(){
 };
 })();
 </script>
+  <script>
+(function(){
+var db=firebase.firestore(),busy=false;
+function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+window.folioApprove=async function(uid,ok){
+ try{await db.collection('users').doc(uid).update({status:ok?'approved':'rejected'});
+ showToast(ok?'मंजूरी मिल गई ✓':'माँग ठुकरा दी');loadPending();}
+ catch(e){showToast('मंजूरी नहीं हुई: '+(e.code||e.message));}
+};
+async function loadPending(){
+ var box=document.getElementById('pendingBox');
+ if(!box||busy||Folio.role!=='admin')return;
+ busy=true;
+ try{
+  var snap=await db.collection('users').where('status','==','pending').get();
+  if(snap.empty){box.innerHTML='<b>✅ कोई असली approval बाकी नहीं है</b>';}
+  else{
+   var h='<b>⏳ '+snap.size+' असली माँग approval के लिए आई है</b>';
+   snap.forEach(function(d){var u=d.data();
+    h+='<div style="margin-top:14px;padding-top:12px;border-top:1px solid #ddd"><b>'+esc(u.name)+'</b><br><small>'+esc(u.email)+' • '+esc(u.role)+'</small>'
+      +'<button class="btn orange block" style="margin-top:10px" onclick="folioApprove(\''+d.id+'\',true)">✓ मंजूरी दो</button>'
+      +'<button class="btn ghost block" style="margin-top:8px" onclick="folioApprove(\''+d.id+'\',false)">✗ ठुकराओ</button></div>';});
+   box.innerHTML=h;
+  }
+ }catch(e){box.innerHTML='<b>Approval list नहीं आई: '+esc(e.code||e.message)+'</b>';}
+ busy=false;
+}
+setInterval(loadPending,4000);
+})();
+  </script>
 </body>
 </html>
