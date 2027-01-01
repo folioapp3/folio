@@ -6390,5 +6390,116 @@ var puranaTeacher=window.openTeacherScreen;
 window.openTeacherScreen=function(id){puranaTeacher(id);if(id==='teacherDashboard')setTimeout(folioLoadPdfs,500);};
 })();
 </script>
+<script>
+(function(){
+function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ytId(link){
+ try{
+  var u=new URL(String(link||'').trim()),id='';
+  if(u.hostname.indexOf('youtu.be')>=0)id=u.pathname.split('/')[1];
+  else if(u.pathname==='/watch')id=u.searchParams.get('v');
+  else{var p=u.pathname.split('/'),i=p.findIndex(function(x){return['embed','shorts','live'].indexOf(x)>=0;});if(i>=0)id=p[i+1];}
+  return/^[a-zA-Z0-9_-]{11}$/.test(id||'')?id:null;
+ }catch(e){return null;}
+}
+window.teacherUploadVideo=async function(){
+ var title=document.getElementById('upVidTitle').value.trim();
+ var link=document.getElementById('upVidLink').value.trim();
+ var yt=ytId(link);
+ if(!title)return showToast('Video का नाम लिखो');
+ if(!link)return showToast('YouTube Link डालो');
+ if(!yt)return showToast('सही YouTube Link डालो');
+ var user=firebase.auth().currentUser;
+ var item={title:title,subject:document.getElementById('upVidSubject').value,teacher:teacherDisplayName(),youtubeId:yt,src:'https://www.youtube-nocookie.com/embed/'+yt,type:'video',ownerUid:user?user.uid:'',views:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+ try{
+  showToast('Video Publish हो रहा है...');
+  var doc=await firebase.firestore().collection('content').add(item);
+  VIDEOS.unshift({id:doc.id,title:title,subject:item.subject,teacher:item.teacher,duration:'YouTube',views:'0',src:item.src,youtubeId:yt,youtube:true,firestoreVideo:true,ownerUid:item.ownerUid});
+  document.getElementById('upVidTitle').value='';
+  document.getElementById('upVidLink').value='';
+  var f=document.getElementById('upVidFile');if(f)f.value='';
+  renderVideos();openTeacherScreen('teacherDashboard');
+  showToast('YouTube Video Publish हो गया ✓ Students को दिखेगा');
+ }catch(e){console.error(e);showToast('Video Publish नहीं हुआ: '+(e.code||e.message));}
+};
+window.folioLoadVideos=async function(){
+ try{
+  var snap=await firebase.firestore().collection('content').where('type','==','video').get();
+  for(var i=VIDEOS.length-1;i>=0;i--){if(VIDEOS[i].firestoreVideo)VIDEOS.splice(i,1);}
+  snap.forEach(function(doc){
+   var d=doc.data();
+   VIDEOS.unshift({id:doc.id,title:d.title||'बिना नाम का Video',subject:d.subject||'अन्य',teacher:d.teacher||'Teacher',duration:'YouTube',views:String(d.views||0),src:d.src||'',youtubeId:d.youtubeId||ytId(d.src||''),youtube:true,firestoreVideo:true,ownerUid:d.ownerUid||''});
+  });
+  if(window.renderVideos)renderVideos();
+ }catch(e){console.error(e);showToast('Video की सूची नहीं आई: '+(e.code||e.message));}
+};
+window.videoCard=function(v){
+ var watched=readStore('folio_vid_pos_'+v.id,0);
+ return '<button class="list-card" onclick="openVideo(\''+String(v.id)+'\')">'
+  +'<div class="thumb video">▶️</div>'
+  +'<div style="flex:1;min-width:0"><b>'+esc(v.title)+'</b>'
+  +'<p class="muted" style="font-size:13px;margin-top:4px">'+esc(v.subject)+' • '+esc(v.teacher)+' • '+esc(v.duration)+' • '+esc(v.views)+' views</p>'
+  +(watched>5?'<small style="color:var(--orange);font-weight:700">▶ जहाँ छोड़ा था वहीं से चलेगा</small>':'')
+  +'</div></button>';
+};
+window.openVideo=function(id){
+ currentVideo=VIDEOS.find(function(v){return String(v.id)===String(id);});
+ if(!currentVideo)return showToast('Video नहीं मिला');
+ document.getElementById('videoTitle').textContent=currentVideo.title;
+ document.getElementById('videoInfoTitle').textContent=currentVideo.title;
+ document.getElementById('videoMeta').textContent=currentVideo.subject+' • '+currentVideo.teacher+' • '+currentVideo.views+' views';
+ document.getElementById('videoDesc').textContent='इस lecture में पूरा chapter आसान भाषा में समझाया गया है। साथ में PDF खोलकर notes भी पढ़ सकते हो — नीचे Video + PDF बटन दबाओ।';
+ var yt=currentVideo.youtubeId||ytId(currentVideo.src||'');
+ if(yt){
+  var origin=location.protocol.indexOf('http')===0?'&origin='+encodeURIComponent(location.origin):'';
+  document.getElementById('playerBox').innerHTML='<iframe id="folioYoutubePlayer" src="https://www.youtube-nocookie.com/embed/'+yt+'?enablejsapi=1&playsinline=1&rel=0&controls=1&fs=1'+origin+'" title="Folio Video Player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;aspect-ratio:16/9;border:0;display:block;background:#000"></iframe>';
+ }else{
+  document.getElementById('playerBox').innerHTML='<video id="mainVideo" controls playsinline src="'+esc(currentVideo.src)+'"></video>';
+  var vid=document.getElementById('mainVideo');
+  vid.addEventListener('loadedmetadata',function(){var pos=readStore('folio_vid_pos_'+currentVideo.id,0);if(pos>5&&pos<vid.duration-5)vid.currentTime=pos;});
+  vid.addEventListener('timeupdate',function(){store('folio_vid_pos_'+currentVideo.id,Math.floor(vid.currentTime));});
+ }
+ document.getElementById('videoChapters').innerHTML=['परिचय','मुख्य Concept','Examples','Practice','Summary'].map(function(c,i){
+  return '<button class="chapter-item" onclick="seekVideo('+(i*20)+')"><span>'+(i+1)+'. '+c+'</span><span>'+i+':00</span></button>';
+ }).join('');
+ document.getElementById('relatedVideos').innerHTML=VIDEOS.filter(function(v){return String(v.id)!==String(id);}).slice(0,3).map(videoCard).join('');
+ document.getElementById('pdfSide').classList.remove('open');
+ document.getElementById('splitBtn').classList.remove('on');
+ updateVideoBookmark();
+ document.getElementById('videoOverlay').classList.remove('hidden');
+ document.getElementById('videoOverlay').scrollTop=0;
+};
+function ytCommand(func,args){
+ var f=document.getElementById('folioYoutubePlayer');
+ if(!f)return false;
+ f.contentWindow.postMessage(JSON.stringify({event:'command',func:func,args:args}),'https://www.youtube-nocookie.com');
+ return true;
+}
+window.seekVideo=function(sec){
+ if(ytCommand('seekTo',[sec,true]))return;
+ var vid=document.getElementById('mainVideo');
+ if(vid){vid.currentTime=sec;vid.play();}
+};
+window.setSpeed=function(rate,btn){
+ if(!ytCommand('setPlaybackRate',[rate])){
+  var vid=document.getElementById('mainVideo');
+  if(!vid)return showToast('पहले video चलाओ');
+  vid.playbackRate=rate;
+ }
+ document.querySelectorAll('.video-tools button').forEach(function(b){if(b.textContent.endsWith('x'))b.classList.remove('on');});
+ if(btn)btn.classList.add('on');
+ showToast('Speed: '+rate+'x');
+};
+window.closeVideo=function(){
+ var vid=document.getElementById('mainVideo');
+ if(vid)vid.pause();
+ document.getElementById('playerBox').innerHTML='';
+ document.getElementById('videoOverlay').classList.add('hidden');
+ renderVideos();
+};
+var puranaRoute=window.routeByRole;
+window.routeByRole=function(){puranaRoute();setTimeout(folioLoadVideos,1500);};
+})();
+</script>
 </body>
 </html>
