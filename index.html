@@ -3083,7 +3083,7 @@ setInterval(addCourseButtons,1500);
     <p>सवाल पूछो, Poll में जवाब दो, हाथ उठाओ ✋</p>
   </div>
   <div class="chips" id="liveTabs">
-    <button class="chip active" onclick="switchLive('live',this)">🔴 अभी Live है</button>
+    <button class="chip active" onclick="switchLive('live',this)">?? अभी Live है</button>
     <button class="chip" onclick="switchLive('upcoming',this)">🕐 आने वाली</button>
     <button class="chip" onclick="switchLive('doubts',this)">❓ मेरे Doubts</button>
   </div>
@@ -6216,5 +6216,57 @@ window.finishLogin=function(identity){
  routeByRole();
 };
   </script>
+  <script>
+(function(){
+var SB="https://yskcafctqmzutmmcdbzl.supabase.co";
+var SBK="sb_publishable_kNEEOPBA-9TweN9Lxv9ApQ_cmtoeFoi";
+function bar(){
+ var b=document.getElementById('upProgress');
+ if(!b){
+  b=document.createElement('div');b.id='upProgress';
+  b.innerHTML='<div style="height:14px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:12px 0 8px"><div id="upBar" style="height:100%;width:0%;background:#f97316;transition:width .2s"></div></div><b id="upText">0% upload हुआ, 100% बाकी है</b>';
+  var f=document.getElementById('upPdfFile');
+  f.parentNode.appendChild(b);
+ }
+ return b;
+}
+window.teacherUploadPdf=function(){
+ var title=document.getElementById('upPdfTitle').value.trim();
+ var file=document.getElementById('upPdfFile').files[0];
+ if(!title)return showToast('PDF का नाम लिखो');
+ if(!file)return showToast('पहले PDF file चुनो');
+ if(file.size>50*1024*1024)return showToast('PDF 50 MB से बड़ी है');
+ bar();
+ var path=Date.now()+'-'+file.name.replace(/[^\w.\-]/g,'_');
+ var xhr=new XMLHttpRequest();
+ xhr.open('POST',SB+'/storage/v1/object/folio-files/'+encodeURIComponent(path));
+ xhr.setRequestHeader('apikey',SBK);
+ xhr.setRequestHeader('Authorization','Bearer '+SBK);
+ xhr.setRequestHeader('Content-Type',file.type||'application/pdf');
+ xhr.setRequestHeader('x-upsert','true');
+ xhr.upload.onprogress=function(e){
+  if(!e.lengthComputable)return;
+  var p=Math.round(e.loaded/e.total*100);
+  document.getElementById('upBar').style.width=p+'%';
+  document.getElementById('upText').textContent=p+'% upload हुआ, '+(100-p)+'% बाकी है ('+(e.loaded/1048576).toFixed(1)+' MB / '+(e.total/1048576).toFixed(1)+' MB)';
+ };
+ xhr.onload=async function(){
+  if(xhr.status<200||xhr.status>=300){showToast('Upload नहीं हुआ, फिर कोशिश करो');return;}
+  document.getElementById('upBar').style.width='100%';
+  document.getElementById('upText').textContent='100% upload हुआ, 0% बाकी है ✓';
+  var url=SB+'/storage/v1/object/public/folio-files/'+encodeURIComponent(path);
+  var item={title:title,subject:document.getElementById('upPdfSubject').value,className:document.getElementById('upPdfClass').value,price:+document.getElementById('upPdfPrice').value||0,teacher:teacherDisplayName(),url:url,type:'pdf',ownerUid:(Folio.user&&Folio.user.uid)||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  try{await firebase.firestore().collection('content').add(item);}catch(e){console.error(e);}
+  PDFS.unshift({id:Date.now(),title:title,subject:item.subject,teacher:item.teacher,pages:20,price:item.price,progress:0,url:url});
+  document.getElementById('upPdfTitle').value='';
+  document.getElementById('upPdfFile').value='';
+  renderLibrary();openTeacherScreen('teacherDashboard');
+  showToast('PDF Publish हो गया 🎉 Students को दिखेगा');
+ };
+ xhr.onerror=function(){showToast('Net बंद हो गया, upload रुक गया');};
+ xhr.send(file);
+};
+})();
+</script>
 </body>
 </html>
