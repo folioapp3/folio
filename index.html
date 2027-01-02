@@ -6656,5 +6656,49 @@ setInterval(function(){
 },3000);
 })();
 </script>
+<script>
+(function(){
+function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function card(p){
+ var el=document.createElement('article');
+ el.className='folio-feed-card';
+ el.innerHTML='<div class="folio-feed-thumb folio-feed-emoji">📕</div>'
+  +'<div class="folio-feed-info"><h3>'+esc(p.title)+'</h3>'
+  +'<p>'+esc(p.subject)+' • '+esc(p.teacher)+'</p>'
+  +'<p>📄 '+(p.pages?p.pages+' pages • ':'')+(p.price?'₹'+p.price:'FREE')+'</p>'
+  +(p.progress?'<div class="folio-progress"><span style="width:'+p.progress+'%"></span></div><p>'+p.progress+'% पढ़ा</p>':'')
+  +'<div class="folio-feed-actions"><button class="folio-read-btn">📖 Read Online</button>'
+  +'<button class="folio-download-btn">⬇ Download</button></div></div>';
+ el.querySelector('.folio-read-btn').onclick=function(){openPdf(p.id);};
+ el.querySelector('.folio-download-btn').onclick=function(){
+  var link=p.url||p.src||p.fileUrl;
+  if(p.price)return openPdf(p.id);
+  if(link)window.open(link,'_blank');
+  else openPdf(p.id);
+ };
+ return el;
+}
+function bharo(id,list){
+ var box=document.getElementById(id);
+ if(!box)return;
+ box.innerHTML='';
+ if(!list.length){box.innerHTML='<p style="color:#777;font-size:13px;padding:4px 2px">अभी कोई PDF नहीं आया</p>';return;}
+ list.forEach(function(p){box.appendChild(card(p));});
+}
+function designBadlo(){
+ if(typeof PDFS==='undefined')return;
+ bharo('continueReading',PDFS.filter(function(p){return p.progress>0;}).slice(0,3));
+ bharo('newContent',PDFS.slice(-3).reverse());
+}
+window.folioHomePdfDesign=designBadlo;
+designBadlo();
+setInterval(function(){
+ var a=document.getElementById('continueReading');
+ var b=document.getElementById('newContent');
+ if((a&&!a.querySelector('.folio-feed-card')&&PDFS.some(function(p){return p.progress>0;}))
+  ||(b&&!b.querySelector('.folio-feed-card')&&PDFS.length))designBadlo();
+},2000);
+})();
+</script>
 </body>
 </html>
