@@ -7005,5 +7005,56 @@ if(khulnaHai){
 }
 })();
 </script>
+<script>
+/* Library PDF card = Home PDF card design */
+function folioLibEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function folioLibPdf(id){return PDFS.find(function(p){return String(p.id)===String(id);});}
+function folioLibOpenBtn(el){var p=folioLibPdf(el.dataset.id); if(p)openPdf(p.id);}
+function folioLibDownloadBtn(el){
+  var p=folioLibPdf(el.dataset.id); if(!p)return;
+  var url=p.url||p.fileUrl||p.pdfUrl||p.downloadUrl||'';
+  if(p.price||!url){ openPdf(p.id); return; }
+  var a=document.createElement('a'); a.href=url; a.download=(p.title||'folio')+'.pdf';
+  a.target='_blank'; document.body.appendChild(a); a.click(); a.remove();
+}
+function folioLibShareBtn(el){
+  var p=folioLibPdf(el.dataset.id); if(!p)return;
+  var link=location.origin+location.pathname+'?pdf='+encodeURIComponent(p.id);
+  if(navigator.share){ navigator.share({title:p.title,text:p.title+' — Folio',url:link}).catch(function(){}); }
+  else if(navigator.clipboard){ navigator.clipboard.writeText(link); if(window.showToast)showToast('PDF link copy हो गया 🔗'); }
+}
+function folioLibChip(el){ libraryFilter=el.dataset.subject; renderLibrary(); }
+function folioLibCard(p){
+  var id=folioLibEsc(p.id);
+  return '<div style="background:#fff;border-radius:22px;padding:16px;margin:0 0 16px;display:flex;gap:16px;box-shadow:0 2px 10px rgba(0,0,0,.05)">'
+  +'<div style="flex:0 0 34%;background:#e9e7f5;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:64px;min-height:170px">📕</div>'
+  +'<div style="flex:1;min-width:0">'
+  +'<b style="font-size:20px;line-height:1.25;display:block">'+folioLibEsc(p.title)+'</b>'
+  +'<p style="color:#777;margin:8px 0 4px">'+folioLibEsc(p.subject)+' • '+folioLibEsc(p.teacher)+'</p>'
+  +'<p style="color:#777;margin:0 0 10px">📄 '+(p.pages||0)+' pages • '+(p.price?'₹'+p.price:'FREE')+'</p>'
+  +(p.progress?'<div style="height:6px;background:#e5e2f2;border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:'+p.progress+'%;background:#6d28d9"></i></div><small style="color:#777">'+p.progress+'% पढ़ा</small>':'')
+  +'<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">'
+  +'<button data-id="'+id+'" onclick="folioLibOpenBtn(this)" style="background:#6d28d9;color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:700">📖 Read Online</button>'
+  +'<button data-id="'+id+'" onclick="folioLibDownloadBtn(this)" style="background:#ece9f7;color:#4c1d95;border:0;border-radius:12px;padding:12px 16px;font-weight:700">↓ Download</button>'
+  +'</div>'
+  +'<button data-id="'+id+'" onclick="folioLibShareBtn(this)" style="background:#ece9f7;color:#4c1d95;border:0;border-radius:12px;padding:10px 16px;font-weight:700;margin-top:10px">🔗 Share</button>'
+  +'</div></div>';
+}
+window.renderLibrary=function(){
+  var q=(document.getElementById('librarySearch').value||'').toLowerCase();
+  var subjects=['All'];
+  PDFS.forEach(function(p){ if(p.subject&&subjects.indexOf(p.subject)<0)subjects.push(p.subject); });
+  document.getElementById('libraryChips').innerHTML=subjects.map(function(c){
+    return '<button class="chip '+(libraryFilter===c?'active':'')+'" data-subject="'+folioLibEsc(c)+'" onclick="folioLibChip(this)">'+folioLibEsc(c)+'</button>';
+  }).join('');
+  var list=PDFS.filter(function(p){
+    return (libraryFilter==='All'||p.subject===libraryFilter)
+      && (p.title+' '+p.subject+' '+p.teacher).toLowerCase().indexOf(q)>-1;
+  });
+  document.getElementById('libraryList').innerHTML=list.length?list.map(folioLibCard).join('')
+    :'<div class="card center muted">कोई PDF नहीं मिला 🔍</div>';
+};
+if(document.getElementById('libraryList'))renderLibrary();
+</script>
 </body>
 </html>
