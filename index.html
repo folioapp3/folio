@@ -6809,5 +6809,128 @@ setInterval(function(){
   }
 }
 </style>
+<script>
+(function(){
+function get(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function aaj(){return new Date().toISOString().slice(0,10)}
+function dinGino(){
+ var din=get('folio_real_days',[]);
+ if(din.indexOf(aaj())<0){din.push(aaj());set('folio_real_days',din);}
+ var streak=0,d=new Date();
+ while(din.indexOf(d.toISOString().slice(0,10))>=0){streak++;d.setDate(d.getDate()-1);}
+ return streak;
+}
+function historyJodo(k,id){
+ var list=get(k,[]);
+ if(list.indexOf(String(id))<0){list.push(String(id));set(k,list);}
+ var a=get('folio_real_today',{date:aaj(),n:0});
+ if(a.date!==aaj())a={date:aaj(),n:0};
+ a.n++;set('folio_real_today',a);
+ numberBadlo();
+}
+var puranaPdf=window.openPdf;
+if(puranaPdf)window.openPdf=function(id){historyJodo('f_pdf',id);return puranaPdf(id);};
+var puranaVideo=window.openVideo;
+if(puranaVideo)window.openVideo=function(id){historyJodo('f_vid',id);return puranaVideo(id);};
+var puranaTest=window.startTest;
+if(puranaTest)window.startTest=function(id){historyJodo('f_test',id);return puranaTest(id);};
+function apniProgress(){
+ if(typeof PDFS==='undefined')return;
+ PDFS.forEach(function(p){
+  var page=(typeof readStore==='function')?readStore('folio_pos_'+p.id,0):0;
+  p.progress=(page&&p.pages)?Math.min(100,Math.round(page/p.pages*100)):0;
+  if(p.firestorePdf||p.url)p.pages=p.pages===20?0:p.pages;
+ });
+}
+function numberBadlo(){
+ apniProgress();
+ var stats=document.querySelectorAll('#studentDashboard > .stat-grid .stat b');
+ if(stats.length>=4){
+  stats[0].textContent=get('f_pdf',[]).length;
+  stats[1].textContent=get('f_vid',[]).length;
+  stats[2].textContent=get('f_test',[]).length;
+  stats[3].textContent=dinGino()+' दिन';
+ }
+ var a=get('folio_real_today',{date:aaj(),n:0});
+ var goal=a.date===aaj()?Math.min(100,Math.round(a.n/3*100)):0;
+ var hero=document.querySelector('#studentDashboard .hero');
+ if(hero){
+  var bar=hero.querySelector('.progress i');
+  if(bar)bar.style.width=goal+'%';
+  hero.querySelectorAll('p').forEach(function(p){
+   if(p.textContent.indexOf('आज का लक्ष्य')>=0)p.textContent='आज का लक्ष्य: '+goal+'% पूरा';
+  });
+ }
+ if(typeof SUBJECTS!=='undefined'&&typeof PDFS!=='undefined'){
+  SUBJECTS.forEach(function(s){
+   s.pdfs=PDFS.filter(function(p){return p.subject===s.name;}).length;
+  });
+  document.querySelectorAll('#dashboardSubjects .subject').forEach(function(card){
+   SUBJECTS.forEach(function(s){
+    if(card.textContent.indexOf(s.name)>=0){
+     var sm=card.querySelector('small');
+     if(sm)sm.textContent=s.name+' • '+s.pdfs+' PDFs';
+    }
+   });
+  });
+ }
+ if(typeof VIDEOS!=='undefined'){
+  VIDEOS.forEach(function(v){
+   if(!v.firestoreVideo&&!/^\d+$/.test(String(v.views)))v.views='0';
+  });
+ }
+ if(typeof COURSES!=='undefined'){
+  COURSES.forEach(function(c){
+   c.students=0;c.rating=0;
+   if(c.chapters)c.lessons=c.chapters.length;
+  });
+ }
+}
+window.folioRealNumbers=numberBadlo;
+numberBadlo();
+setInterval(numberBadlo,3000);
+async function serverNumbers(){
+ try{
+  if(typeof firebase==='undefined'||!firebase.apps.length)return;
+  var users=await firebase.firestore().collection('users').get();
+  var ginati={student:0,teacher:0,institute:0};
+  users.forEach(function(doc){
+   var r=String(doc.data().role||'').toLowerCase();
+   if(ginati[r]!=null)ginati[r]++;
+  });
+  var content=await firebase.firestore().collection('content').get();
+  var pdf=0,meriPdf=0,meriVideo=0;
+  var me=firebase.auth().currentUser;
+  content.forEach(function(doc){
+   var d=doc.data();
+   if(d.type==='pdf'){pdf++;if(me&&d.ownerUid===me.uid)meriPdf++;}
+   if(d.type==='video'&&me&&d.ownerUid===me.uid)meriVideo++;
+  });
+  function rakho(id,val){var e=document.getElementById(id);if(e)e.textContent=val;}
+  rakho('tStudents',ginati.student);
+  rakho('tPdfs',meriPdf);
+  rakho('tVideos',meriVideo);
+  rakho('iStudents',ginati.student);
+  rakho('iTeachers',ginati.teacher);
+  rakho('aStudents',ginati.student);
+  rakho('aTeachers',ginati.teacher);
+  rakho('aInstitutes',ginati.institute);
+  document.querySelectorAll('.stat').forEach(function(s){
+   var t=s.textContent;
+   var b=s.querySelector('b');
+   if(!b)return;
+   if(t.indexOf('50,000')>=0)b.textContent=ginati.student;
+   if(t.indexOf('500+')>=0)b.textContent=ginati.teacher;
+   if(t.indexOf('10,000')>=0)b.textContent=pdf;
+   if(t.indexOf('200+')>=0)b.textContent=ginati.institute;
+   if(t.indexOf('इस महीने की कमाई')>=0)b.textContent='₹0';
+  });
+ }catch(e){console.error(e);}
+}
+setTimeout(serverNumbers,2500);
+setInterval(serverNumbers,30000);
+})();
+</script>
 </body>
 </html>
