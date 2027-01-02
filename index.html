@@ -6543,5 +6543,118 @@ window.routeByRole=function(){puranaRoute();setTimeout(folioLoadVideos,1500);};
  },500);
 })();
 </script>
+<style>
+.folio-media-feed{padding:14px;background:#f7f7fb;color:#202033;font-family:Arial,sans-serif;border-radius:16px;margin-top:14px}
+.folio-feed-heading{display:flex;align-items:center;justify-content:space-between;margin:12px 0}
+.folio-feed-heading h2{font-size:19px;margin:0}
+.folio-see-all{border:0;background:transparent;color:#5424a8;font-weight:700}
+.folio-feed-filters{display:flex;gap:8px;overflow-x:auto;padding:8px 0 14px}
+.folio-feed-filters button{border:0;background:#eeeaf9;color:#5424a8;padding:9px 15px;border-radius:22px;white-space:nowrap}
+.folio-feed-filters button.active{background:#6428bd;color:#fff}
+.folio-feed-card{display:flex;gap:12px;background:#fff;border-radius:13px;padding:10px;margin-bottom:12px;box-shadow:0 2px 9px #0000000c;position:relative}
+.folio-feed-thumb{width:116px;min-width:116px;height:116px;object-fit:cover;border-radius:9px;background:#e9e5f3;display:block}
+.folio-feed-emoji{display:flex;align-items:center;justify-content:center;font-size:44px}
+.folio-feed-info{min-width:0;flex:1}
+.folio-feed-info h3{font-size:14px;line-height:1.4;margin:2px 0 7px}
+.folio-feed-info p{font-size:11px;color:#777;margin:5px 0}
+.folio-feed-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.folio-feed-actions button{border:0;border-radius:7px;padding:8px 10px;font-size:11px;cursor:pointer}
+.folio-read-btn{background:#6428bd;color:#fff}
+.folio-download-btn{background:#eee8fa;color:#5424a8}
+.folio-video-duration{position:absolute;left:8px;bottom:8px;color:#fff;background:#000b;font-size:10px;padding:3px 5px;border-radius:4px}
+.folio-progress{height:4px;background:#e4e0eb;border-radius:5px;margin-top:8px;overflow:hidden}
+.folio-progress span{display:block;height:100%;background:#7538d0}
+@media(max-width:380px){.folio-feed-thumb{width:98px;min-width:98px;height:105px}.folio-feed-info h3{font-size:12px}}
+</style>
+<script>
+(function(){
+var dash=document.getElementById('studentDashboard');
+if(!dash||document.getElementById('folioPdfHomeFeed'))return;
+function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ytId(v){
+ if(v.youtubeId)return v.youtubeId;
+ var m=String(v.src||'').match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+ return m?m[1]:null;
+}
+var pdfFilter='सभी',vidFilter='सभी',lastSig='';
+var wrap=document.createElement('div');
+wrap.innerHTML=
+ '<section class="folio-media-feed" id="folioPdfHomeFeed">'
+ +'<div class="folio-feed-heading"><h2>📚 PDF Library</h2><button class="folio-see-all" id="folioPdfSeeAll">सब देखें →</button></div>'
+ +'<div class="folio-feed-filters" id="folioPdfFilters"></div>'
+ +'<div id="folioPdfFeedList"></div></section>'
+ +'<section class="folio-media-feed" id="folioVideoHomeFeed">'
+ +'<div class="folio-feed-heading"><h2>▶️ Video Lectures</h2><button class="folio-see-all" id="folioVideoSeeAll">सब देखें →</button></div>'
+ +'<div class="folio-feed-filters" id="folioVideoFilters"></div>'
+ +'<div id="folioVideoFeedList"></div></section>';
+dash.appendChild(wrap);
+document.getElementById('folioPdfSeeAll').onclick=function(){openStudentScreen('libraryScreen');if(window.renderLibrary)renderLibrary();};
+document.getElementById('folioVideoSeeAll').onclick=function(){if(window.openVideoLibrary)openVideoLibrary();};
+function chips(el,items,active,fn){
+ el.innerHTML='';
+ items.forEach(function(name){
+  var b=document.createElement('button');
+  b.textContent=name;
+  if(name===active)b.className='active';
+  b.onclick=function(){fn(name);};
+  el.appendChild(b);
+ });
+}
+function renderFeed(){
+ var pdfSubjects=['सभी'].concat(Array.from(new Set(PDFS.map(function(p){return p.subject}).filter(Boolean))));
+ var vidSubjects=['सभी'].concat(Array.from(new Set(VIDEOS.map(function(v){return v.subject}).filter(Boolean))));
+ chips(document.getElementById('folioPdfFilters'),pdfSubjects,pdfFilter,function(n){pdfFilter=n;renderFeed();});
+ chips(document.getElementById('folioVideoFilters'),vidSubjects,vidFilter,function(n){vidFilter=n;renderFeed();});
+ var pdfs=PDFS.filter(function(p){return pdfFilter==='सभी'||p.subject===pdfFilter;}).slice(0,5);
+ var pdfList=document.getElementById('folioPdfFeedList');
+ pdfList.innerHTML=pdfs.length?'':'<p style="color:#777;font-size:13px">अभी कोई PDF नहीं आया</p>';
+ pdfs.forEach(function(p){
+  var card=document.createElement('article');
+  card.className='folio-feed-card';
+  card.innerHTML='<div class="folio-feed-thumb folio-feed-emoji">📕</div>'
+   +'<div class="folio-feed-info"><h3>'+esc(p.title)+'</h3>'
+   +'<p>'+esc(p.subject)+' • '+esc(p.teacher)+'</p>'
+   +'<p>📄 '+(p.pages?p.pages+' pages • ':'')+(p.price?'₹'+p.price:'FREE')+'</p>'
+   +(p.progress?'<div class="folio-progress"><span style="width:'+p.progress+'%"></span></div><p>'+p.progress+'% पढ़ा</p>':'')
+   +'<div class="folio-feed-actions"><button class="folio-read-btn">📖 Read Online</button>'
+   +'<button class="folio-download-btn">⬇ Download</button></div></div>';
+  card.querySelector('.folio-read-btn').onclick=function(){openPdf(p.id);};
+  card.querySelector('.folio-download-btn').onclick=function(){
+   var link=p.url||p.src||p.fileUrl;
+   if(p.price)return openPdf(p.id);
+   if(link)window.open(link,'_blank');
+   else openPdf(p.id);
+  };
+  pdfList.appendChild(card);
+ });
+ var videos=VIDEOS.filter(function(v){return vidFilter==='सभी'||v.subject===vidFilter;}).slice(0,5);
+ var videoList=document.getElementById('folioVideoFeedList');
+ videoList.innerHTML=videos.length?'':'<p style="color:#777;font-size:13px">अभी कोई Video नहीं आया</p>';
+ videos.forEach(function(v){
+  var id=ytId(v);
+  var watched=(typeof readStore==='function')?readStore('folio_vid_pos_'+v.id,0):0;
+  var card=document.createElement('article');
+  card.className='folio-feed-card';
+  card.innerHTML='<div style="position:relative">'
+   +(id?'<img class="folio-feed-thumb" src="https://img.youtube.com/vi/'+id+'/hqdefault.jpg" alt="Video thumbnail">'
+       :'<div class="folio-feed-thumb folio-feed-emoji">▶️</div>')
+   +'<span class="folio-video-duration">'+esc(v.duration||'YouTube')+'</span></div>'
+   +'<div class="folio-feed-info"><h3>'+esc(v.title)+'</h3>'
+   +'<p>👨‍🏫 '+esc(v.teacher)+'</p>'
+   +'<p>'+esc(v.subject)+' • '+esc(v.views||0)+' views</p>'
+   +(watched>5?'<p style="color:#7538d0;font-weight:700">▶ जहाँ छोड़ा था वहीं से चलेगा</p>':'')
+   +'</div>';
+  card.onclick=function(){openVideo(v.id);};
+  videoList.appendChild(card);
+ });
+}
+window.folioRenderHomeFeed=renderFeed;
+renderFeed();
+setInterval(function(){
+ var sig=PDFS.length+'|'+VIDEOS.length+'|'+(PDFS[0]?PDFS[0].id:'')+'|'+(VIDEOS[0]?VIDEOS[0].id:'');
+ if(sig!==lastSig){lastSig=sig;renderFeed();}
+},3000);
+})();
+</script>
 </body>
 </html>
