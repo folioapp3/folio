@@ -6700,5 +6700,114 @@ setInterval(function(){
 },2000);
 })();
 </script>
+<style>
+/* FOLIO - NEW FOUR STAT BUTTON DESIGN */
+#studentDashboard > .stat-grid .stat {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 52px minmax(0,1fr) 26px;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 2px 6px;
+  min-height: 104px;
+  padding: 10px;
+  border-radius: 24px 38px 24px 38px;
+  border: 2px solid rgba(255,255,255,.9);
+  box-shadow: 0 6px 14px rgba(20,40,90,.13);
+  transition: transform .2s, box-shadow .2s;
+}
+#studentDashboard > .stat-grid .stat span {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255,255,255,.85);
+  border: 3px solid rgba(255,255,255,.8);
+  box-shadow: 0 4px 10px rgba(0,0,0,.12);
+  font-size: 30px;
+  margin: 0;
+}
+#studentDashboard > .stat-grid .stat b {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  font-size: 24px;
+  line-height: 1.15;
+  margin: 0;
+  color: #09265e;
+  font-weight: 900;
+}
+#studentDashboard > .stat-grid .stat small {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  color: #102b55;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+#studentDashboard > .stat-grid .stat::after {
+  content: "›";
+  grid-column: 3;
+  grid-row: 1 / 3;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+  background: rgba(0,0,0,.12);
+  color: white;
+  font-size: 24px;
+  font-weight: 900;
+}
+#studentDashboard > .stat-grid .stat:nth-child(1) {
+  background: linear-gradient(145deg,#d9f1ff,#ffffff 55%,#80caff);
+  border-color: #38aaff;
+}
+#studentDashboard > .stat-grid .stat:nth-child(2) {
+  background: linear-gradient(145deg,#fff0d7,#ffffff 55%,#ffb15e);
+  border-color: #ff9c36;
+}
+#studentDashboard > .stat-grid .stat:nth-child(3) {
+  background: linear-gradient(145deg,#d8ffe5,#ffffff 55%,#7aefa5);
+  border-color: #22cc69;
+}
+#studentDashboard > .stat-grid .stat:nth-child(4) {
+  background: linear-gradient(145deg,#f0dcff,#ffffff 55%,#c99aff);
+  border-color: #a855f7;
+}
+#studentDashboard > .stat-grid .stat:nth-child(1)::after { background: #0878ef; }
+#studentDashboard > .stat-grid .stat:nth-child(2)::after { background: #f47700; }
+#studentDashboard > .stat-grid .stat:nth-child(3)::after { background: #0aaf48; }
+#studentDashboard > .stat-grid .stat:nth-child(4)::after { background: #8618df; }
+#studentDashboard > .stat-grid .stat:active { transform: scale(.97); }
+@media(max-width:380px) {
+  #studentDashboard > .stat-grid { gap: 8px; }
+  #studentDashboard > .stat-grid .stat {
+    grid-template-columns: 44px minmax(0,1fr) 22px;
+    min-height: 92px;
+    padding: 8px;
+    gap: 2px 4px;
+  }
+  #studentDashboard > .stat-grid .stat span {
+    width: 44px;
+    height: 44px;
+    font-size: 25px;
+  }
+  #studentDashboard > .stat-grid .stat b { font-size: 21px; }
+  #studentDashboard > .stat-grid .stat small { font-size: 11px; }
+  #studentDashboard > .stat-grid .stat::after {
+    width: 22px;
+    height: 22px;
+    font-size: 20px;
+  }
+}
+</style>
 </body>
 </html>
