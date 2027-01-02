@@ -6932,5 +6932,78 @@ setTimeout(serverNumbers,2500);
 setInterval(serverNumbers,30000);
 })();
 </script>
+<script>
+(function(){
+function pdfLink(id){
+ return location.origin+location.pathname+'?pdf='+encodeURIComponent(id);
+}
+window.folioSharePdf=async function(id){
+ var p=(typeof PDFS!=='undefined')?PDFS.find(function(x){return String(x.id)===String(id);}):null;
+ var title=p?p.title:'Folio PDF';
+ var link=pdfLink(id);
+ var text='📚 '+title+'\nFolio पर पढ़ो:\n'+link;
+ try{
+  if(navigator.share){await navigator.share({title:title,text:text,url:link});return;}
+  throw new Error('share nahi');
+ }catch(e){
+  try{
+   await navigator.clipboard.writeText(text);
+   showToast('PDF का link copy हो गया ✓ जहाँ चाहो भेज दो');
+  }catch(e2){
+   prompt('ये link copy करके भेज दो:',link);
+  }
+ }
+};
+function shareBtn(id){
+ var b=document.createElement('button');
+ b.className='folio-download-btn';
+ b.textContent='🔗 Share';
+ b.onclick=function(ev){ev.stopPropagation();folioSharePdf(id);};
+ return b;
+}
+function buttonLagao(){
+ if(typeof PDFS==='undefined')return;
+ document.querySelectorAll('#folioPdfFeedList .folio-feed-card,#continueReading .folio-feed-card,#newContent .folio-feed-card').forEach(function(card){
+  if(card.querySelector('.folio-share-btn'))return;
+  var title=(card.querySelector('h3')||{}).textContent;
+  var p=PDFS.find(function(x){return x.title===title;});
+  var row=card.querySelector('.folio-feed-actions');
+  if(!p||!row)return;
+  var b=shareBtn(p.id);
+  b.classList.add('folio-share-btn');
+  row.appendChild(b);
+ });
+ document.querySelectorAll('.list-card[onclick*="openPdf"]').forEach(function(card){
+  if(card.querySelector('.folio-share-btn'))return;
+  var m=(card.getAttribute('onclick')||'').match(/openPdf\(['"]?([^'")]+)/);
+  if(!m)return;
+  var s=document.createElement('span');
+  s.className='folio-share-btn';
+  s.textContent='🔗';
+  s.style.cssText='font-size:18px;padding:6px;cursor:pointer';
+  s.onclick=function(ev){ev.stopPropagation();ev.preventDefault();folioSharePdf(m[1]);};
+  card.appendChild(s);
+ });
+}
+setInterval(buttonLagao,2000);
+buttonLagao();
+var khulnaHai=new URLSearchParams(location.search).get('pdf');
+if(khulnaHai){
+ var koshish=0;
+ var timer=setInterval(function(){
+  koshish++;
+  if(koshish>20){clearInterval(timer);return;}
+  if(typeof PDFS==='undefined'||typeof openPdf!=='function')return;
+  var p=PDFS.find(function(x){return String(x.id)===String(khulnaHai);});
+  if(!p)return;
+  var login=document.getElementById('authOverlay');
+  if(login&&!login.classList.contains('hidden'))return;
+  clearInterval(timer);
+  openPdf(p.id);
+  showToast('Share वाली PDF खुल गई 📚');
+ },1500);
+}
+})();
+</script>
 </body>
 </html>
